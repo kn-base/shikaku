@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#fbfaf8"/>
+  <circle cx="256" cy="256" r="150" fill="none" stroke="#1c1c1e" stroke-opacity=".14" stroke-width="3"/>
+  <path d="M106 256h300M256 106v300" stroke="#1c1c1e" stroke-opacity=".08" stroke-width="3"/>
+  <g fill="#1c1c1e" fill-opacity=".1">
+    <circle cx="196" cy="196" r="15"/><circle cx="256" cy="196" r="15"/><circle cx="316" cy="196" r="15"/>
+    <circle cx="196" cy="256" r="15"/><circle cx="256" cy="256" r="15"/><circle cx="316" cy="256" r="15"/>
+    <circle cx="196" cy="316" r="15"/><circle cx="256" cy="316" r="15"/>
+  </g>
+  <circle cx="196" cy="196" r="15" fill="#a5c43c"/>
+  <circle cx="256" cy="196" r="15" fill="#a5c43c"/>
+  <circle cx="196" cy="256" r="15" fill="#a5c43c" fill-opacity=".55"/>
+  <circle cx="316" cy="256" r="15" fill="#a5c43c"/>
+  <circle cx="256" cy="316" r="15" fill="#a5c43c" fill-opacity=".55"/>
+  <circle cx="316" cy="316" r="17" fill="#b8a06a" stroke="#fff" stroke-width="7"/>
+</svg>
