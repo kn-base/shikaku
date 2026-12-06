@@ -126,7 +126,12 @@
       if (t) { t.n++; if (a.correct) t.c++; }
     });
     const covered = f.topics.filter(t => byTopic[t].n > 0).length;
-    return { n: list.length, correct, rate: list.length ? correct / list.length : null, covered, cover: covered / f.topics.length, byTopic, extra, list };
+    // 理解度：分野のすべての項目の正答率の平均（まだ解いていない項目は0として数える）。
+    // 1問だけ解いて100%、のように実際より高く見えないようにするため
+    const mastery = !list.length ? null : f.topics.length
+      ? f.topics.reduce((t, k) => t + (byTopic[k].n ? byTopic[k].c / byTopic[k].n : 0), 0) / f.topics.length
+      : correct / list.length;
+    return { n: list.length, correct, rate: list.length ? correct / list.length : null, mastery, covered, cover: f.topics.length ? covered / f.topics.length : 0, byTopic, extra, list };
   }
   function pending(d) {
     const t = today();
@@ -356,12 +361,12 @@
 
     html += `<h2 class="sec-title">Calendar<small>${examDay(d) ? fmtDateY(examDay(d)) + ' まで' : '試験日は未定'}</small></h2>${calHtml(d, days)}${milestoneHtml(days)}`;
 
-    html += `<h2 class="sec-title">Fields<small>分野別の正答率</small></h2>${d.fields.length ? '' : '<p class="empty">分野がまだ決まっていません。記録ファイルの fields に分野を書くと、ここに並びます。</p>'}<ul class="rows">${d.fields.map(f => {
+    html += `<h2 class="sec-title">Fields<small>分野別の理解度</small></h2>${d.fields.length ? '' : '<p class="empty">分野がまだ決まっていません。記録ファイルの fields に分野を書くと、ここに並びます。</p>'}<ul class="rows">${d.fields.map(f => {
       const s = fieldStats(d, f.key);
-      const tn = toneOf(s.rate);
+      const tn = toneOf(s.mastery);
       return `<li class="row" data-open="field" data-key="${esc(f.key)}" ${delay()}>
         <div><p class="row-name">${esc(f.name)}</p></div>
-        <div class="row-fig">${s.rate == null ? '<span class="pct none">未着手</span>' : `<span class="pct ${tn}">${pct(s.rate)}<i>%</i></span>`}</div>
+        <div class="row-fig">${s.mastery == null ? '<span class="pct none">未着手</span>' : `<span class="pct ${tn}">${pct(s.mastery)}<i>%</i></span>`}</div>
       </li>`;
     }).join('')}</ul>`;
 
@@ -394,7 +399,7 @@
     const f = fieldOf(key);
     if (!f) return '';
     const s = fieldStats(d, key);
-    const tn = toneOf(s.rate);
+    const tn = toneOf(s.mastery);
     const topicRow = (name, t) => {
       const r = t.n ? t.c / t.n : null;
       return `<li class="topic"><span class="dot ${toneOf(r)}"></span><span class="t">${esc(name)}</span>
@@ -405,8 +410,9 @@
       <div class="hero">
         <p class="hero-kicker">${esc(f.en)}</p>
         <h2 class="hero-name">${esc(f.name)}</h2>
-        <p class="hero-pl ${tn}">${s.rate == null ? '—' : pct(s.rate) + '<small>%</small>'}</p>
-        <p class="hero-sub">${s.n ? `正解 ${s.correct} / ${s.n}問` : 'まだ解いていません'}<span class="arrow">·</span>カバー率 ${Math.round(s.cover * 100)}%（${s.covered}/${f.topics.length}）</p>
+        <p class="hero-pl ${tn}">${s.mastery == null ? '—' : pct(s.mastery) + '<small>% 理解度</small>'}</p>
+        <p class="hero-sub">${s.n ? `正答率 ${pct(s.rate)}%（${s.correct} / ${s.n}問）` : 'まだ解いていません'}<span class="arrow">·</span>カバー率 ${Math.round(s.cover * 100)}%（${s.covered}/${f.topics.length}）</p>
+        <p class="panel-lead">理解度は、すべての項目の正答率の平均です（まだ解いていない項目は0%として数えます）。</p>
       </div>
       <h3 class="buys-title">Topics</h3>
       <ul class="topics">${f.topics.map(t => topicRow(t, s.byTopic[t])).join('')}${Object.entries(s.extra).map(([t, v]) => topicRow(t, v)).join('')}</ul>
