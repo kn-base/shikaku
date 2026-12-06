@@ -174,7 +174,13 @@
     return new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
   }
   const repoApi = () => `https://api.github.com/repos/${settings.repo.trim()}`;
-  function contentsUrl(path) { return `${repoApi()}/contents/${path.split('/').map(encodeURIComponent).join('/')}`; }
+  // 安全対策：「..」や空の区切りを含む場所は受け付けない（GitHubの別の操作を呼ばせないため）
+  function safePath(path) {
+    const segs = String(path || '').trim().split('/');
+    if (!segs.length || segs.some(x => !x || x === '.' || x === '..' || /[\\?#%]/.test(x))) throw new Error(`ファイルの場所「${path}」が正しくありません`);
+    return segs;
+  }
+  function contentsUrl(path) { return `${repoApi()}/contents/${safePath(path).map(encodeURIComponent).join('/')}`; }
   function headers(extra = {}) {
     return { Authorization: `Bearer ${settings.token.trim()}`, Accept: 'application/vnd.github+json', ...extra };
   }
@@ -347,7 +353,7 @@
     html += `<h2 class="sec-title">Fields<small>分野別の正答率</small></h2>${d.fields.length ? '' : '<p class="empty">分野がまだ決まっていません。記録ファイルの fields に分野を書くと、ここに並びます。</p>'}<ul class="rows">${d.fields.map(f => {
       const s = fieldStats(d, f.key);
       const tn = toneOf(s.rate);
-      return `<li class="row" data-open="field" data-key="${f.key}" ${delay()}>
+      return `<li class="row" data-open="field" data-key="${esc(f.key)}" ${delay()}>
         <div><p class="row-name">${esc(f.name)}</p></div>
         <div class="row-fig">${s.rate == null ? '<span class="pct none">未着手</span>' : `<span class="pct ${tn}">${pct(s.rate)}<i>%</i></span>`}</div>
       </li>`;
@@ -471,7 +477,7 @@
       <h3 class="buys-title">Watched</h3>
       <ul class="buys">${vs.map(v => `
         <li class="buy-row" style="cursor:default">
-          <div><span class="d">${esc(fieldName(v.field) || v.field || '')} ${v.no != null ? String(v.no).padStart(2, '0') : ''}</span><span class="q">${esc(v.title || '')}</span></div>
+          <div><span class="d">${esc(fieldName(v.field) || v.field || '')} ${v.no != null ? esc(String(v.no).padStart(2, '0')) : ''}</span><span class="q">${esc(v.title || '')}</span></div>
           <div class="r"><small style="color:var(--muted)">${isDate(v.date) ? fmtDate(v.date) : esc(v.dateNote || '日付なし')}</small></div>
         </li>`).join('')}</ul>`;
   }
@@ -622,7 +628,7 @@
       draft: n ? { field: n.field || '', text: n.text || '', answer: n.answer || '', done: !!n.done } : { field: panel?.kind === 'field' ? panel.key : '', text: '', answer: '', done: false },
       html: d => `<h3 class="form-title">${isNew ? '質問を書く' : '質問メモ'}</h3>
         <div class="kinds">${view().fields.map(f => `
-          <label class="kind"><input type="radio" name="field" value="${f.key}"${f.key === d.field ? ' checked' : ''}><span>${esc(f.name)}</span></label>`).join('')}</div>
+          <label class="kind"><input type="radio" name="field" value="${esc(f.key)}"${f.key === d.field ? ' checked' : ''}><span>${esc(f.name)}</span></label>`).join('')}</div>
         <label class="field"><span>わからないこと</span><textarea name="text" rows="3" placeholder="例：2の補数で、なぜ反転して1を足すの？">${esc(d.text)}</textarea></label>
         ${isNew ? '' : `<label class="field"><span>わかったこと（任意）</span><textarea name="answer" rows="3">${esc(d.answer)}</textarea></label>
         <label class="check"><input type="checkbox" name="done"${d.done ? ' checked' : ''}>解決した</label>`}
