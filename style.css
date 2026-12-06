@@ -388,3 +388,27 @@ body.panel-open .add-btn { opacity: 0; pointer-events: none; transition-delay: 0
 .exam-opt small { display: block; font-size: 11px; color: var(--muted); }
 .exam-opt input:checked + span { border-color: var(--ink); background: var(--ink); color: #fff; }
 .exam-opt input:checked + span small { color: rgba(255,255,255,.7); }
+
+/* 月めくりカレンダー */
+.cal { margin: 10px 0 0; animation: rise .6s var(--ease) .05s both; }
+.cal-head { display: grid; grid-template-columns: 40px 1fr 40px; align-items: center; }
+.cal-title { margin: 0; text-align: center; font-size: 15px; font-weight: 500; letter-spacing: .04em; }
+.cal-title small { display: block; font-size: 10.5px; font-weight: 400; color: var(--muted); letter-spacing: .06em; }
+.cal-nav { width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--ink-2); font-size: 18px; line-height: 1; cursor: pointer; }
+.cal-nav[disabled] { opacity: .3; cursor: default; }
+.cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); text-align: center; }
+.cal-week { margin: 14px 0 4px; font-size: 10.5px; color: var(--muted); letter-spacing: .04em; }
+.cal-grid { row-gap: 6px; }
+.cal-day, .cal-blank { justify-self: center; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-family: var(--mono); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.cal-day.future { color: var(--faint); }
+.cal-day.l1 { background: #d6e5a0; color: var(--ink); }
+.cal-day.l2 { background: var(--green); color: #fff; }
+.cal-day.exam { background: var(--gold); color: #fff; }
+.cal-day.today { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 600; color: var(--ink); }
+.cal-day.l2.today, .cal-day.exam.today { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--ink); color: #fff; }
+.cal-week .sun, .cal-day.sun:not(.l1):not(.l2):not(.exam) { color: #c46a5a; }
+.cal-week .sat, .cal-day.sat:not(.l1):not(.l2):not(.exam) { color: #5aa6c3; }
+.cal-day.future.sun:not(.exam), .cal-day.future.sat:not(.exam) { opacity: .55; }
+.road-legend .dots { gap: 6px; }
+.road-legend .dots i { margin-left: 4px; }
+.cal-today { border: 0; background: none; padding: 0; font-size: 10.5px; color: var(--ink-2); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }

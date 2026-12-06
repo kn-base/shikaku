@@ -38,6 +38,7 @@
   let panelPushed = false;
   let saveChain = Promise.resolve();
   let sample = null;
+  let calMonth = null;     // カレンダーで見ている月（YYYY-MM。null＝今月）
   const tried = {};        // 復習でいま選んだ答え { 問題id: 選んだ番号 }
 
   const $ = (s, el = document) => el.querySelector(s);
@@ -281,41 +282,46 @@
       : `${d.answers.length}問 · ${d.fields.filter(f => d.answers.some(a => a.field === f.key)).length}/${d.fields.length}分野`;
   }
 
-  function roadHtml(d, days) {
+  // 月めくりのカレンダー：勉強した日に色、今日に枠、試験日に金色
+  function calHtml(d, days) {
     const t = today();
-    const exam = examDay(d) || '9999-12-31';
-    const firstStudy = [...days.keys()].sort()[0];
-    // 始まり：最初に勉強した日（なければ今日）を含む週の月曜。試験日を含む週まで
-    const startBase = dayNum(firstStudy && firstStudy < t ? firstStudy : t);
-    const start = startBase - ((new Date(startBase * 864e5).getUTCDay() + 6) % 7);
-    const endBase = examDay(d) ? Math.max(dayNum(exam), dayNum(t)) : dayNum(t) + 56;
-    const end = endBase + (6 - ((new Date(endBase * 864e5).getUTCDay() + 6) % 7));
+    const exam = examDay(d);
+    const ym = calMonth || t.slice(0, 7);
+    const [y, m] = ym.split('-').map(Number);
+    const first = dayNum(`${ym}-01`);
+    const last = dayNum(fromDayNum(Date.UTC(y, m, 1) / 864e5 - 1));
+    const lead = (new Date(first * 864e5).getUTCDay() + 6) % 7; // 月曜はじまり
     const max = Math.max(1, ...days.values());
-    let cells = '', months = '', lastMonth = '', lastCol = -9;
-    for (let n = start; n <= end; n++) {
+    let studied = 0;
+    let cells = '<span class="cal-blank"></span>'.repeat(lead);
+    for (let n = first; n <= last; n++) {
       const s = fromDayNum(n);
-      if ((n - start) % 7 === 0) {
-        const mo = s.slice(5, 7);
-        // 月が変わった列に月名。前の月名と近すぎるときは出さない（重なるため）
-        const col = (n - start) / 7;
-        const show = mo !== lastMonth && col - lastCol >= 3;
-        months += `<b>${show ? Number(mo) + '月' : ''}</b>`;
-        if (show) lastCol = col;
-        lastMonth = mo;
-      }
       const v = days.get(s) || 0;
-      const cls = [];
-      if (s > exam) cls.push('blank');
-      else if (s === exam) cls.push('exam');
+      if (v) studied++;
+      const cls = ['cal-day'];
+      if (s === exam) cls.push('exam');
+      else if (v) cls.push(v / max > .5 ? 'l2' : 'l1');
       else if (s > t) cls.push('future');
-      else if (v) cls.push(v / max > .66 ? 'l3' : v / max > .33 ? 'l2' : 'l1');
       if (s === t) cls.push('today');
-      cells += `<span class="${cls.join(' ')}" title="${s}"></span>`;
+      const wd = (lead + n - first) % 7;
+      if (wd === 5) cls.push('sat');
+      if (wd === 6) cls.push('sun');
+      cells += `<span class="${cls.join(' ')}">${n - first + 1}</span>`;
     }
-    return `<div class="road">
-      <div class="road-scroll" id="road-scroll"><div class="road-months">${months}</div><div class="road-grid">${cells}</div></div>
-      <div class="road-legend"><span>勉強した日に色がつきます</span>
-        <span class="dots"><i style="background:var(--line-2)"></i><i style="background:#d6e5a0"></i><i style="background:var(--green)"></i><i style="background:var(--gold)" ></i>試験</span></div>
+    // 前後の月：最初に勉強した月〜試験の月の範囲だけ動ける
+    const firstStudy = [...days.keys()].sort()[0] || t;
+    const minYm = (firstStudy < t ? firstStudy : t).slice(0, 7);
+    const maxYm = (exam && exam > t ? exam : t).slice(0, 7);
+    const shift = k => { const dt = new Date(Date.UTC(y, m - 1 + k, 1)); return dt.toISOString().slice(0, 7); };
+    return `<div class="cal">
+      <div class="cal-head">
+        <button type="button" class="cal-nav" data-cal="${shift(-1)}" ${ym <= minYm ? 'disabled' : ''} aria-label="前の月">‹</button>
+        <p class="cal-title">${y}年${m}月<small>${studied}日 勉強${ym !== t.slice(0, 7) ? ' · <button type="button" class="cal-today" data-cal="">今月へ</button>' : ''}</small></p>
+        <button type="button" class="cal-nav" data-cal="${shift(1)}" ${ym >= maxYm ? 'disabled' : ''} aria-label="次の月">›</button>
+      </div>
+      <div class="cal-week">${['月', '火', '水', '木', '金', '土', '日'].map((w, i) => `<span class="${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}">${w}</span>`).join('')}</div>
+      <div class="cal-grid">${cells}</div>
+      <div class="road-legend"><span class="dots"><i style="background:#d6e5a0"></i>少し <i style="background:var(--green)"></i>たくさん <i style="background:var(--gold)"></i>試験日</span></div>
     </div>`;
   }
 
@@ -348,7 +354,7 @@
       <li data-open="review"><span class="big${dueN ? ' weak' : ''}">${pend.length}<i>問</i></span><small>復習待ち</small></li>
     </ul>`;
 
-    html += `<h2 class="sec-title">Road to Exam<small>${examDay(d) ? fmtDateY(examDay(d)) + ' まで' : '試験日は未定'}</small></h2>${roadHtml(d, days)}${milestoneHtml(days)}`;
+    html += `<h2 class="sec-title">Calendar<small>${examDay(d) ? fmtDateY(examDay(d)) + ' まで' : '試験日は未定'}</small></h2>${calHtml(d, days)}${milestoneHtml(days)}`;
 
     html += `<h2 class="sec-title">Fields<small>分野別の正答率</small></h2>${d.fields.length ? '' : '<p class="empty">分野がまだ決まっていません。記録ファイルの fields に分野を書くと、ここに並びます。</p>'}<ul class="rows">${d.fields.map(f => {
       const s = fieldStats(d, f.key);
@@ -370,10 +376,6 @@
       <dl class="mini-row" data-open="notes" style="cursor:pointer"><dt>未解決</dt><dd>${openNotes}件<span class="row-sub" style="margin-left:8px">全${d.notes.length}件</span></dd></dl>`;
 
     $('#list').innerHTML = html;
-    // 道のりは今日のあたりを見せる
-    const sc = $('#road-scroll');
-    const todayEl = sc && sc.querySelector('.today');
-    if (sc && todayEl) sc.scrollLeft = Math.max(0, todayEl.offsetLeft - sc.clientWidth * .6);
   }
 
   // ---------- 詳細 ----------
@@ -510,6 +512,8 @@
 
   // ---------- 操作 ----------
   $('#list').addEventListener('click', e => {
+    const cal = e.target.closest('[data-cal]');
+    if (cal) { calMonth = cal.dataset.cal || null; renderList(false); return; }
     const el = e.target.closest('[data-open]');
     if (el) openPanel(el.dataset.open, el.dataset.key);
   });
