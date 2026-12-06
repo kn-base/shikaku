@@ -321,7 +321,7 @@
       </div>
       <div class="cal-week">${['月', '火', '水', '木', '金', '土', '日'].map((w, i) => `<span class="${i === 5 ? 'sat' : i === 6 ? 'sun' : ''}">${w}</span>`).join('')}</div>
       <div class="cal-grid">${cells}</div>
-      <div class="road-legend"><span class="dots"><i style="background:#d6e5a0"></i>少し <i style="background:var(--green)"></i>たくさん <i style="background:var(--gold)"></i>試験日</span></div>
+      <div class="road-legend"><span class="dots"><i style="background:#d6e5a0"></i>少し <i style="background:var(--green)"></i>たくさん <i style="background:var(--orange)"></i>試験日</span></div>
     </div>`;
   }
 
@@ -349,7 +349,7 @@
     if (!connected()) html += '<p class="sample-note">見本のデータです。右上の歯車からGitHubとつなぐと、自分の記録が表示されます。</p>';
 
     html += `<ul class="summary">
-      <li><span class="big">${daysLeft(d) ?? '—'}${daysLeft(d) == null ? '' : '<i>日</i>'}</span><small>試験まで</small></li>
+      <li data-exam-date><span class="big">${daysLeft(d) ?? '—'}${daysLeft(d) == null ? '' : '<i>日</i>'}</span><small>試験まで</small></li>
       <li><span class="big">${days.size}<i>日</i></span><small>通算で勉強</small></li>
       <li data-open="review"><span class="big${dueN ? ' weak' : ''}">${pend.length}<i>問</i></span><small>復習待ち</small></li>
     </ul>`;
@@ -512,6 +512,7 @@
 
   // ---------- 操作 ----------
   $('#list').addEventListener('click', e => {
+    if (e.target.closest('[data-exam-date]')) { openExamDateForm(); return; }
     const cal = e.target.closest('[data-cal]');
     if (cal) { calMonth = cal.dataset.cal || null; renderList(false); return; }
     const el = e.target.closest('[data-open]');
@@ -653,6 +654,25 @@
       },
       deleteText: 'この質問メモを削除しますか？',
       onDelete: () => commit(`${title()}：質問メモを削除`, dd => { dd.notes = dd.notes.filter(x => x.id !== n.id); }),
+    };
+    openModal();
+  }
+
+  // --- 試験日 ---
+  function openExamDateForm() {
+    const d = view();
+    const range = isDate(d.exam.from) ? `受験時期の予定：${fmtDateY(d.exam.from)}${isDate(d.exam.to) ? '〜' + fmtDateY(d.exam.to) : ''}` : '';
+    formState = {
+      draft: { date: d.exam.date || '' },
+      html: dr => `<h3 class="form-title">試験日</h3>
+        <label class="field"><span>受ける日</span><input name="date" type="date" value="${esc(dr.date)}" min="${today()}"></label>
+        <p class="field-hint">${esc(range)}${range ? '。' : ''}決めると「試験まで○日」とカレンダーの印がこの日になります。</p>
+        ${actionsHtml('決める', !!d.exam.date)}`,
+      validate: dr => !isDate(dr.date) ? '日付を選んでください' : '',
+      onSubmit: dr => commit(`${title()}：試験日を${fmtDateY(dr.date)}に設定`, dd => { dd.exam.date = dr.date; }),
+      deleteText: '試験日を未定に戻しますか？',
+      deleteLabel: '未定に戻す',
+      onDelete: () => commit(`${title()}：試験日を未定に戻す`, dd => { dd.exam.date = null; }),
     };
     openModal();
   }

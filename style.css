@@ -292,8 +292,8 @@ body.panel-open .add-btn { opacity: 0; pointer-events: none; transition-delay: 0
   animation: rise .6s var(--ease) both;
 }
 .summary li { padding: 14px 4px 12px; border-radius: 14px; background: var(--paper); text-align: center; cursor: default; }
-.summary li[data-open] { cursor: pointer; }
-.summary li[data-open]:active { background: var(--line-2); }
+.summary li[data-open], .summary li[data-exam-date] { cursor: pointer; }
+.summary li[data-open]:active, .summary li[data-exam-date]:active { background: var(--line-2); }
 .summary .big { display: block; font-family: var(--mono); font-weight: 300; font-size: 26px; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .summary .big i { font-style: normal; font-size: 11px; margin-left: 2px; color: var(--muted); }
 .summary small { display: block; margin-top: 4px; font-size: 10.5px; letter-spacing: .06em; color: var(--muted); }
@@ -403,7 +403,7 @@ body.panel-open .add-btn { opacity: 0; pointer-events: none; transition-delay: 0
 .cal-day.future { color: var(--faint); }
 .cal-day.l1 { background: #d6e5a0; color: var(--ink); }
 .cal-day.l2 { background: var(--green); color: #fff; }
-.cal-day.exam { background: var(--gold); color: #fff; }
+.cal-day.exam { background: var(--orange); color: #fff; }
 .cal-day.today { box-shadow: inset 0 0 0 1.5px var(--ink); font-weight: 600; color: var(--ink); }
 .cal-day.l2.today, .cal-day.exam.today { box-shadow: 0 0 0 2px #fff, 0 0 0 3.5px var(--ink); color: #fff; }
 .cal-week .sun, .cal-day.sun:not(.l1):not(.l2):not(.exam) { color: #c46a5a; }
